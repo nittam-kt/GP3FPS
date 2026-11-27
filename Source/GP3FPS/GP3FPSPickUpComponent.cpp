@@ -1,6 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "GP3FPSPickUpComponent.h"
+#include "GP3FPSWeaponComponent.h"
 
 UGP3FPSPickUpComponent::UGP3FPSPickUpComponent()
 {
@@ -18,13 +19,18 @@ void UGP3FPSPickUpComponent::BeginPlay()
 
 void UGP3FPSPickUpComponent::OnSphereBeginOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
 {
+	if(!GetOwner()->HasAuthority())
+	{
+		return;
+	}
+
 	// Checking if it is a First Person Character overlapping
 	AGP3FPSCharacter* Character = Cast<AGP3FPSCharacter>(OtherActor);
-	if(Character != nullptr)
-	{
-		// Notify that the actor is being picked up
-		OnPickUp.Broadcast(Character);
+	auto* Weapon =
+		GetOwner()->FindComponentByClass<UGP3FPSWeaponComponent>();
 
+	if(Character != nullptr && Character->TryClaimWeapon(Weapon))
+	{
 		// Unregister from the Overlap Event so it is no longer triggered
 		OnComponentBeginOverlap.RemoveAll(this);
 	}

@@ -68,28 +68,48 @@ void UGP3FPSWeaponComponent::Fire()
 
 bool UGP3FPSWeaponComponent::AttachWeapon(AGP3FPSCharacter* TargetCharacter)
 {
-	Character = TargetCharacter;
-
-	// Check that the character is valid, and has no weapon component yet
-	if (Character == nullptr || Character->GetInstanceComponents().FindItemByClass<UGP3FPSWeaponComponent>())
+	if(!IsValid(TargetCharacter) || IsValid(Character))
 	{
 		return false;
 	}
 
-	// Attach the weapon to the First Person Character
-	FAttachmentTransformRules AttachmentRules(EAttachmentRule::SnapToTarget, true);
-	AttachToComponent(Character->GetMesh1P(), AttachmentRules, FName(TEXT("GripPoint")));
+	Character = TargetCharacter;
+
+	// Check that the character is valid, and has no weapon component yet
+	if(Character == nullptr || Character->GetInstanceComponents().FindItemByClass<UGP3FPSWeaponComponent>())
+	{
+		return false;
+	}
+
+	if(Character->IsLocallyControlled())
+	{
+		AttachToComponent(
+			Character->GetMesh1P(),
+			FAttachmentTransformRules::SnapToTargetNotIncludingScale,
+			TEXT("GripPoint"));
+	}
+	else
+	{
+		// 相手から見た銃は、キャラクター本体に追従させる。
+		AttachToComponent(
+			Character->GetRootComponent(),
+			FAttachmentTransformRules::SnapToTargetNotIncludingScale);
+
+		SetRelativeLocation(FVector(30.f, 30.f, 10.f));
+	}
 
 	// Set up action bindings
-	if (APlayerController* PlayerController = Cast<APlayerController>(Character->GetController()))
+	APlayerController* PlayerController =
+		Cast<APlayerController>(Character->GetController());
+	if(PlayerController && PlayerController->IsLocalController())
 	{
-		if (UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PlayerController->GetLocalPlayer()))
+		if(UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PlayerController->GetLocalPlayer()))
 		{
 			// Set the priority of the mapping to 1, so that it overrides the Jump action with the Fire action when using touch input
 			Subsystem->AddMappingContext(FireMappingContext, 1);
 		}
 
-		if (UEnhancedInputComponent* EnhancedInputComponent = Cast<UEnhancedInputComponent>(PlayerController->InputComponent))
+		if(UEnhancedInputComponent* EnhancedInputComponent = Cast<UEnhancedInputComponent>(PlayerController->InputComponent))
 		{
 			// Fire
 			EnhancedInputComponent->BindAction(FireAction, ETriggerEvent::Triggered, this, &UGP3FPSWeaponComponent::Fire);
