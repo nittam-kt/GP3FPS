@@ -29,6 +29,10 @@ AGP3FPSProjectile::AGP3FPSProjectile()
 
 	// Die after 3 seconds by default
 	InitialLifeSpan = 3.0f;
+
+	// ï°êªâ¬
+	bReplicates = true;
+	SetReplicateMovement(true);
 }
 
 void AGP3FPSProjectile::OnHit(UPrimitiveComponent* HitComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, FVector NormalImpulse, const FHitResult& Hit)

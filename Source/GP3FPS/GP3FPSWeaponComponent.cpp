@@ -12,6 +12,8 @@
 #include "Animation/AnimInstance.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
+#include "Camera/CameraComponent.h"
+#include "Components/SphereComponent.h"
 
 // Sets default values for this component's properties
 UGP3FPSWeaponComponent::UGP3FPSWeaponComponent()
@@ -31,21 +33,7 @@ void UGP3FPSWeaponComponent::Fire()
 	// Try and fire a projectile
 	if (ProjectileClass != nullptr)
 	{
-		UWorld* const World = GetWorld();
-		if (World != nullptr)
-		{
-			APlayerController* PlayerController = Cast<APlayerController>(Character->GetController());
-			const FRotator SpawnRotation = PlayerController->PlayerCameraManager->GetCameraRotation();
-			// MuzzleOffset is in camera space, so transform it to world space before offsetting from the character location to find the final muzzle position
-			const FVector SpawnLocation = GetOwner()->GetActorLocation() + SpawnRotation.RotateVector(MuzzleOffset);
-	
-			//Set Spawn Collision Handling Override
-			FActorSpawnParameters ActorSpawnParams;
-			ActorSpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButDontSpawnIfColliding;
-	
-			// Spawn the projectile at the muzzle
-			World->SpawnActor<AGP3FPSProjectile>(ProjectileClass, SpawnLocation, SpawnRotation, ActorSpawnParams);
-		}
+		Character->ServerFire();
 	}
 	
 	// Try and play the sound if specified
@@ -136,4 +124,41 @@ void UGP3FPSWeaponComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 
 	// maintain the EndPlay call chain
 	Super::EndPlay(EndPlayReason);
+}
+
+
+void UGP3FPSWeaponComponent::SpawnProjectile()
+{
+	if(!IsValid(Character) || !Character->HasAuthority() ||
+		!Character->GetController() || !ProjectileClass)
+	{
+		return;
+	}
+
+	const FVector ViewLocation =
+		Character->GetFirstPersonCameraComponent()->GetComponentLocation();
+
+	const FRotator AimRotation =
+		Character->GetControlRotation();
+
+	const FVector SpawnLocation =
+		ViewLocation + AimRotation.RotateVector(MuzzleOffset);
+
+	FActorSpawnParameters Params;
+	Params.Owner = Character;
+	Params.Instigator = Character;
+	Params.SpawnCollisionHandlingOverride =
+		ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButDontSpawnIfColliding;
+
+	auto* Projectile = GetWorld()->SpawnActor<AGP3FPSProjectile>(
+		ProjectileClass,
+		SpawnLocation,
+		AimRotation,
+		Params);
+
+	if(Projectile)
+	{
+		Projectile->GetCollisionComp()->IgnoreActorWhenMoving(
+			Character, true);
+	}
 }

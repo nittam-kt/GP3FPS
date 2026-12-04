@@ -49,6 +49,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Weapon")
 	void Fire();
 
+	void SpawnProjectile();
+
 protected:
 	/** Ends gameplay for this component. */
 	UFUNCTION()

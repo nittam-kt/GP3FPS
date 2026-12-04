@@ -13,6 +13,7 @@
 #include "Net/UnrealNetwork.h"
 #include "GP3FPSWeaponComponent.h"
 #include "GP3FPSPickUpComponent.h"
+#include "Kismet/KismetSystemLibrary.h"
 
 DEFINE_LOG_CATEGORY(LogTemplateCharacter);
 
@@ -156,5 +157,14 @@ void AGP3FPSCharacter::OnRep_CurrentWeapon()
 	{
 		// 既存のBlueprintの装備・アニメーション設定を実行する。
 		Pickup->OnPickUp.Broadcast(this);
+	}
+}
+
+
+void AGP3FPSCharacter::ServerFire_Implementation()
+{
+	if(IsValid(CurrentWeapon))
+	{
+		CurrentWeapon->SpawnProjectile();
 	}
 }

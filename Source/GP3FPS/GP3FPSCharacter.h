@@ -56,6 +56,9 @@ public:
 	// 武器を持たせる
 	bool TryClaimWeapon(UGP3FPSWeaponComponent* Weapon);
 
+	UFUNCTION(Server, Reliable)
+	void ServerFire();
+
 protected:
 	/** Called for movement input */
 	void Move(const FInputActionValue& Value);
