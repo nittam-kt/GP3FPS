@@ -59,6 +59,14 @@ public:
 	UFUNCTION(Server, Reliable)
 	void ServerFire();
 
+	// ダメージを受ける
+	virtual float TakeDamage(
+		float DamageAmount,
+		struct FDamageEvent const& DamageEvent,
+		AController* EventInstigator,
+		AActor* DamageCauser
+	) override;
+
 protected:
 	/** Called for movement input */
 	void Move(const FInputActionValue& Value);
@@ -84,5 +92,11 @@ private:
 
 	UFUNCTION()
 	void OnRep_CurrentWeapon();
+
+	UPROPERTY(ReplicatedUsing = OnRep_Health)
+	float Health = 100.0f;
+
+	UFUNCTION()
+	void OnRep_Health();
 };
 

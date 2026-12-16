@@ -168,3 +168,28 @@ void AGP3FPSCharacter::ServerFire_Implementation()
 		CurrentWeapon->SpawnProjectile();
 	}
 }
+
+
+float AGP3FPSCharacter::TakeDamage(
+	float DamageAmount, const FDamageEvent& DamageEvent,
+	AController* EventInstigator, AActor* DamageCauser)
+{
+	if(!HasAuthority() || DamageAmount <= 0.0f || Health <= 0.0f)
+	{
+		return 0.0f;
+	}
+
+	const float AppliedDamage = FMath::Min(Health, DamageAmount);
+	Health -= AppliedDamage;
+
+	FString Message = FString::Printf(TEXT("[Server] %s HP: %.0f"), *GetName(), Health);
+	UKismetSystemLibrary::PrintString(this, Message, true, true, FColor::Red, 4.f, TEXT("None"));
+	return AppliedDamage;
+}
+
+
+void AGP3FPSCharacter::OnRep_Health()
+{
+	FString Message = FString::Printf(TEXT("[Client] %s HP: %.0f"), *GetName(), Health);
+	UKismetSystemLibrary::PrintString(this, Message, true, true, FColor::Red, 4.f, TEXT("None"));
+}

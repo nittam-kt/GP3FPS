@@ -3,6 +3,8 @@
 #include "GP3FPSProjectile.h"
 #include "GameFramework/ProjectileMovementComponent.h"
 #include "Components/SphereComponent.h"
+#include "Kismet/GameplayStatics.h"
+#include "GP3FPSCharacter.h"
 
 AGP3FPSProjectile::AGP3FPSProjectile() 
 {
@@ -37,11 +39,32 @@ AGP3FPSProjectile::AGP3FPSProjectile()
 
 void AGP3FPSProjectile::OnHit(UPrimitiveComponent* HitComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, FVector NormalImpulse, const FHitResult& Hit)
 {
+	if(!HasAuthority() || !OtherActor ||
+		OtherActor == this || OtherActor == GetInstigator())
+	{
+		return;
+	}
+
+	if(auto* Target = Cast<AGP3FPSCharacter>(OtherActor))
+	{
+		UGameplayStatics::ApplyDamage(
+			Target, power, GetInstigatorController(), this, nullptr);
+		Destroy();
+		return;
+	}
+
 	// Only add impulse and destroy projectile if we hit a physics
 	if ((OtherActor != nullptr) && (OtherActor != this) && (OtherComp != nullptr) && OtherComp->IsSimulatingPhysics())
 	{
 		OtherComp->AddImpulseAtLocation(GetVelocity() * 100.0f, GetActorLocation());
 
+		Destroy();
+		return;
+	}
+
+	power -= 1.0f;
+	if(power <= 0.0f)
+	{
 		Destroy();
 	}
 }

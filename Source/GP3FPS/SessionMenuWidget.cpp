@@ -6,6 +6,7 @@
 #include "Engine/GameInstance.h"
 #include "OnlineSubsystem.h"
 #include "Interfaces/OnlineIdentityInterface.h"
+#include "SessionGameMode.h"
 
 
 bool USessionMenuWidget::CreateRoom(FString RoomName)
@@ -42,7 +43,7 @@ bool USessionMenuWidget::CreateRoom(FString RoomName)
     // 新しく作る場合だけ、部屋名が必要。
     if(RoomName.IsEmpty()) return false;
 
-    return Sub->CreateSession(RoomName, 3);
+    return Sub->CreateSession(RoomName, ASessionGameMode::MaxPlayers);
 }
 
 

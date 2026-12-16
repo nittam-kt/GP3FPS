@@ -14,7 +14,8 @@ class GP3FPS_API ASessionGameMode : public AGameModeBase
 {
 	GENERATED_BODY()
 
-	static constexpr int MaxPlayers = 2;
+public:
+	static constexpr int MaxPlayers = 4;
 
 	// コンストラクタ
 	ASessionGameMode();
