@@ -98,5 +98,8 @@ private:
 
 	UFUNCTION()
 	void OnRep_Health();
+
+	void Die();
+	void DropCurrentWeapon();
 };
 

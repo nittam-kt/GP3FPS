@@ -14,6 +14,7 @@
 #include "GP3FPSWeaponComponent.h"
 #include "GP3FPSPickUpComponent.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "GP3FPSGameMode.h"
 
 DEFINE_LOG_CATEGORY(LogTemplateCharacter);
 
@@ -184,6 +185,11 @@ float AGP3FPSCharacter::TakeDamage(
 
 	FString Message = FString::Printf(TEXT("[Server] %s HP: %.0f"), *GetName(), Health);
 	UKismetSystemLibrary::PrintString(this, Message, true, true, FColor::Red, 4.f, TEXT("None"));
+
+	if(Health <= 0.0f)
+	{
+		Die();
+	}
 	return AppliedDamage;
 }
 
@@ -192,4 +198,69 @@ void AGP3FPSCharacter::OnRep_Health()
 {
 	FString Message = FString::Printf(TEXT("[Client] %s HP: %.0f"), *GetName(), Health);
 	UKismetSystemLibrary::PrintString(this, Message, true, true, FColor::Red, 4.f, TEXT("None"));
+}
+
+
+void AGP3FPSCharacter::Die()
+{
+	// 古い Pawn との関連を切る前に退避する。
+	AController* DeadController = GetController();
+
+	// 武器を出したときに、自分が拾い直さないようにする。
+	SetActorEnableCollision(false);
+
+	// 武器を落とす
+	if(IsValid(CurrentWeapon))
+	{
+		DropCurrentWeapon();
+	}
+
+	DetachFromControllerPendingDestroy();
+
+	// 同じ Controller でリスポーン
+	if(IsValid(DeadController))
+	{
+		if(auto* GameMode = GetWorld()->GetAuthGameMode<AGP3FPSGameMode>())
+		{
+			GameMode->ScheduleRespawn(DeadController);
+		}
+	}
+
+	Destroy();
+}
+
+
+void AGP3FPSCharacter::DropCurrentWeapon()
+{
+	if(!HasAuthority() || !IsValid(CurrentWeapon))
+	{
+		return;
+	}
+
+	// 武器コンポーネントを持っている BP_PickUp_Rifle の Actor。
+	AActor* EquippedActor = CurrentWeapon->GetOwner();
+	CurrentWeapon = nullptr;
+
+	if(!IsValid(EquippedActor))
+	{
+		return;
+	}
+
+	// 死亡位置に置く
+	const FVector DropLocation = GetActorLocation();
+	const FRotator DropRotation(0.0f, GetActorRotation().Yaw, 0.0f);
+
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride =
+		ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+	AActor* DroppedActor = GetWorld()->SpawnActor<AActor>(
+		EquippedActor->GetClass(), DropLocation, DropRotation, SpawnParams);
+
+	if(!DroppedActor)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Failed to spawn dropped weapon"));
+	}
+
+	EquippedActor->Destroy();
 }

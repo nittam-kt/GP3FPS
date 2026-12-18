@@ -104,3 +104,28 @@ AActor* AGP3FPSGameMode::FindPlayerStart_Implementation(
     // チーム確定前の呼び出しや、タグの設定漏れでは標準の地点選択を使う。
     return Super::FindPlayerStart_Implementation(Player, IncomingName);
 }
+
+
+void AGP3FPSGameMode::ScheduleRespawn(AController* DeadController)
+{
+    if(!IsValid(DeadController))
+    {
+        return;
+    }
+
+    const TWeakObjectPtr<AController> WeakController(DeadController);
+
+    // プレイヤーをリスタートさせる処理のデリゲート
+    FTimerDelegate Respawn = FTimerDelegate::CreateWeakLambda(
+        this, [this, WeakController]()
+        {
+            AController* Controller = WeakController.Get();
+            if(Controller && !Controller->GetPawn())
+            {
+                RestartPlayer(Controller);
+            }
+        });
+
+    FTimerHandle TimerHandle;
+    GetWorldTimerManager().SetTimer(TimerHandle, Respawn, 2.0f, false);
+}
